@@ -48,8 +48,8 @@ app-template:
       defaultContainerOptions:
         image:
           repository: ghcr.io/adorsys-gis/upright/upright
-          tag: sha-4d50f64c7ab93c4be0de51bee447a4074a4df3cd
-          digest: sha256:0de883d182bfa7e07c8493e7ca5f3eeda01fb8e4ab3b9a5ad126e13c9496ba36
+          tag: sha-4a597c91114bad8cb049d2decfc88fb390d059f2
+          digest: sha256:0b1828be21e331134a6e4157b155941869ac87f77213a27b9fa952ca70057565
           pullPolicy: IfNotPresent
         env:
           UPRIGHT_HOSTNAME: "{{ .Values.global.hostname }}"
