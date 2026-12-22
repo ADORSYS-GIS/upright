@@ -95,19 +95,17 @@ Running `bin/rails db:prepare` from a local checkout uses the development databa
 
 ### Secrets
 
-Add these properties to the existing AWS secret `datev-wallet-secrets` in `eu-central-1`. The chart creates an Upright-owned namespaced `SecretStore` and two Kubernetes secrets: `upright-secret` (boot/sign-in values, injected into web, jobs, and `db-prepare`) and `upright-jobs-secret` (Keycloak monitor credentials, injected into the jobs container only). `RAILS_MASTER_KEY` and `PROMETHEUS_OTLP_TOKEN` must be present for boot. `ADMIN_PASSWORD` is not required to start the app; when it is absent, static sign-in is disabled. Set it to sign in as `admin`. The Keycloak pairs are required for the DATEV issuer and Digital Payslip Playwright probes.
+Add these properties to the existing AWS secret `datev-wallet-secrets` in `eu-central-1`. The chart creates an Upright-owned namespaced `SecretStore` and two Kubernetes secrets: `upright-secret` (boot/sign-in values, injected into web, jobs, and `db-prepare`) and `upright-jobs-secret` (Keycloak monitor credentials, injected into the jobs container only). `RAILS_MASTER_KEY` and `PROMETHEUS_OTLP_TOKEN` must be present for boot. `ADMIN_PASSWORD` is not required to start the app; when it is absent, static sign-in is disabled. Set it to sign in as `admin`. The DATEV issuer Keycloak pair is required for its browser probe.
 
 | AWS property | Container environment | Value |
 | --- | --- | --- |
 | `UPRIGHT_RAILS_MASTER_KEY` | `RAILS_MASTER_KEY` | The single line in `config/master.key`. This decrypts `config/credentials.yml.enc`. Required for boot. |
 | `UPRIGHT_ADMIN_PASSWORD` | `ADMIN_PASSWORD` | Password required to sign in as `admin`. Not required for boot; when absent, static sign-in is disabled. |
 | `UPRIGHT_PROMETHEUS_OTLP_TOKEN` | `PROMETHEUS_OTLP_TOKEN` | One shared machine token, generated once with `openssl rand -hex 64`. Every pod uses this same value. Required for boot. |
-| `UPRIGHT_KEYCLOAK_OID4VC_USERNAME` | `KEYCLOAK_OID4VC_USERNAME` | Keycloak username for realm `oid4vc-vci` on `keycloak-demo.solutions.adorsys.com`. Used only by the DATEV issuer browser probe. |
+| `UPRIGHT_KEYCLOAK_OID4VC_USERNAME` | `KEYCLOAK_OID4VC_USERNAME` | Keycloak username for realm `oid4vc-vci` on `keycloak.eudi-adorsys.com`. Used only by the DATEV issuer browser probe. |
 | `UPRIGHT_KEYCLOAK_OID4VC_PASSWORD` | `KEYCLOAK_OID4VC_PASSWORD` | Matching Keycloak password. Never put this in probe YAML or the image. |
-| `UPRIGHT_KEYCLOAK_OID4VC_PAYSLIP_USERNAME` | `KEYCLOAK_OID4VC_PAYSLIP_USERNAME` | Keycloak username for realm `oid4vc-payslip` on `keycloak-demo.solutions.adorsys.com`. Used only by the Digital Payslip browser probes. |
-| `UPRIGHT_KEYCLOAK_OID4VC_PAYSLIP_PASSWORD` | `KEYCLOAK_OID4VC_PAYSLIP_PASSWORD` | Matching Keycloak password. Never put this in probe YAML or the image. |
 
-Local development reads `ADMIN_PASSWORD` from `.env`, which defaults to `admin`. Deployment maps `UPRIGHT_ADMIN_PASSWORD` to `ADMIN_PASSWORD`. There is no production default. If `ADMIN_PASSWORD` is unset, you cannot sign in as `admin` (static sign-in is disabled), so the local password is never used in production. For the DATEV browser probe locally, set `KEYCLOAK_OID4VC_USERNAME` and `KEYCLOAK_OID4VC_PASSWORD` in `.env`. For the Digital Payslip journeys, set `KEYCLOAK_OID4VC_PAYSLIP_USERNAME` and `KEYCLOAK_OID4VC_PAYSLIP_PASSWORD`.
+Local development reads `ADMIN_PASSWORD` from `.env`, which defaults to `admin`. Deployment maps `UPRIGHT_ADMIN_PASSWORD` to `ADMIN_PASSWORD`. There is no production default. If `ADMIN_PASSWORD` is unset, you cannot sign in as `admin` (static sign-in is disabled), so the local password is never used in production. For the DATEV browser probe locally, set `KEYCLOAK_OID4VC_USERNAME` and `KEYCLOAK_OID4VC_PASSWORD` in `.env`.
 
 The namespace also needs a pull secret named `ghcr-pull-secret` so the cluster can pull the image from GHCR.
 
@@ -121,19 +119,13 @@ Configured from `fra`:
 
 | Check | Type | Success condition |
 | --- | --- | --- |
-| EUDI Wallet | HTTP | `https://wallet.eudi-adorsys.com` returns 2xx/3xx |
-| nginx proxy | HTTP | `https://proxy.eudi-adorsys.com` returns 2xx/3xx |
+| EUDI Wallet | HTTP | `https://adorsys.github.io/eudiw-app/` onboarding page returns 2xx/3xx |
 | Verifier POS demo | HTTP | `https://registry.eudi-adorsys.com` returns 2xx/3xx |
-| OID4VC Keycloak | HTTP | `https://keycloak-demo.solutions.adorsys.com/realms/oid4vc-vci` returns 2xx/3xx |
+| OID4VC Keycloak | HTTP | `https://keycloak.eudi-adorsys.com/realms/oid4vc-vci/.well-known/openid-configuration` returns 2xx/3xx |
 | DATEV issuer | HTTP | `https://adorsys-gis.github.io/keycloak-oid4vc-mock-fe-datev/` returns 2xx/3xx |
-| POS Keycloak | HTTP | `https://keycloak-pos.eudi-adorsys.com/realms/oid4vc-pos/.well-known/openid-configuration` returns 2xx/3xx |
-| Digital Payslip | HTTP | `https://digitaler-gehaltsnachweis.eudi-adorsys.com` returns 2xx/3xx |
-| EUDI Wallet playground | HTTP | `https://playground.eudi-adorsys.com` returns 2xx/3xx |
 | DATEV issuer login + QR | Playwright | Keycloak login reaches **You are logged in** and a credential-offer QR (`svg`) is shown |
 | POS New Order | Playwright | **New Order** shows the presentation QR (`Order request QR`) |
 | POS issuance | Playwright | **Open issuance flow** shows a credential-offer QR from realm `oid4vc-pos` |
-| Digital Payslip issuance | Playwright | Keycloak `oid4vc-payslip` login, **Mein Gehaltsnachweis** shows an issuance QR |
-| Digital Payslip presentation | Playwright | **Kreditantrag** shows a presentation QR |
 
 DATEV issuer service status and uptime currently use HTTP results only. The Playwright login/QR journey is reported under the same service, but does not affect its uptime. Including browser results is a deliberate follow-up: add `playwright` to `datev_issuer`'s `uptime_probe_types` after confirming continuous Playwright metrics and deciding how HTTP and browser results should be aggregated.
 
