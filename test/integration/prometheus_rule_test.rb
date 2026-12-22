@@ -145,7 +145,7 @@ class PrometheusRuleTest < ActionDispatch::IntegrationTest
 
   private
     def production_recording_rule_test
-      labels = 'name="EUDI Wallet", type="http", probe_target="https://wallet.eudi-adorsys.com", alert_severity="high", probe_service="eudi_wallet", environment="production"'
+      labels = 'name="EUDI Wallet", type="http", probe_target="https://adorsys.github.io/eudiw-app/", alert_severity="high", probe_service="eudi_wallet", environment="production"'
 
       {
         "name" => "recording rules preserve environment for production status queries",
@@ -282,7 +282,7 @@ class PrometheusRuleTest < ActionDispatch::IntegrationTest
             "name" => "reported probes that stop are detected via last-run heartbeat expiry",
             "interval" => "30s",
             "input_series" => alert_names.map do |type, (_alertname, target_name)|
-              other_target = type == "http" ? "nginx proxy" : "verifier_pos_new_order"
+              other_target = type == "http" ? "Verifier POS demo" : "verifier_pos_new_order"
               [
                 {
                   "series" => "upright_probe_last_run_timestamp_seconds{type=\"#{type}\", name=#{target_name.to_json}}",

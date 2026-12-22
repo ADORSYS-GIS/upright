@@ -2,13 +2,14 @@ require "test_helper"
 require_relative "../../probes/verifier_pos_issuance_probe"
 
 class VerifierPosIssuanceProbeTest < ActiveSupport::TestCase
-  test "check returns true when Open issuance flow shows a POS Keycloak credential-offer QR" do
-    offer_url = "https://keycloak-pos.eudi-adorsys.com/realms/oid4vc-pos/protocol/oid4vc/credential-offer-uri?type=qr-code"
+  test "check returns true when Open issuance flow shows a credential-offer QR from the shared Keycloak" do
+    offer_url = "https://keycloak.eudi-adorsys.com/realms/oid4vc-pos/protocol/oid4vc/credential-offer-uri?type=qr-code"
     fake_page = FakePage.new(click_request_urls: [ offer_url ])
     probe = Probes::Playwright::VerifierPosIssuanceProbe.new
     probe.instance_variable_set(:@page, fake_page)
 
     assert_equal true, probe.check
+    assert_equal "verifier_pos", probe.probe_service
     assert_equal Probes::Playwright::VerifierPosIssuanceProbe::REGISTRY_URL, fake_page.visited_url
     assert fake_page.button_clicked
     assert_includes fake_page.emitted_request_urls, offer_url
@@ -18,7 +19,7 @@ class VerifierPosIssuanceProbeTest < ActiveSupport::TestCase
     assert fake_page.qr_waited_after_request
   end
 
-  test "check raises when the page never requests a POS Keycloak credential offer" do
+  test "check raises when the page never requests an offer from the POS realm" do
     fake_page = FakePage.new(click_request_urls: [ "https://example.com/unrelated" ])
     probe = Probes::Playwright::VerifierPosIssuanceProbe.new
     probe.instance_variable_set(:@page, fake_page)
@@ -27,22 +28,22 @@ class VerifierPosIssuanceProbeTest < ActiveSupport::TestCase
     assert_includes error.message, "oid4vc-pos"
   end
 
-  test "accepts credential-offer requests using credential-offer-uri for the POS Keycloak realm" do
+  test "accepts credential-offer requests using credential-offer-uri for the POS realm" do
     assert probe.send(:verify_credential_offer_realm!, [
-      "https://keycloak-pos.eudi-adorsys.com/realms/oid4vc-pos/protocol/oid4vc/credential-offer-uri?type=qr-code"
+      "https://keycloak.eudi-adorsys.com/realms/oid4vc-pos/protocol/oid4vc/credential-offer-uri?type=qr-code"
     ])
   end
 
-  test "accepts credential-offer requests using create-credential-offer for the POS Keycloak realm" do
+  test "accepts credential-offer requests using create-credential-offer for the POS realm" do
     assert probe.send(:verify_credential_offer_realm!, [
-      "https://keycloak-pos.eudi-adorsys.com/realms/oid4vc-pos/protocol/oid4vc/create-credential-offer"
+      "https://keycloak.eudi-adorsys.com/realms/oid4vc-pos/protocol/oid4vc/create-credential-offer"
     ])
   end
 
   test "rejects credential-offer requests from a different Keycloak realm" do
     error = assert_raises(RuntimeError) do
       probe.send(:verify_credential_offer_realm!, [
-        "https://keycloak-pos.eudi-adorsys.com/realms/other/protocol/oid4vc/credential-offer-uri"
+        "https://keycloak.eudi-adorsys.com/realms/other/protocol/oid4vc/credential-offer-uri"
       ])
     end
 
@@ -52,7 +53,7 @@ class VerifierPosIssuanceProbeTest < ActiveSupport::TestCase
   test "rejects credential-offer requests from an unrelated origin whose query contains the offer URL" do
     error = assert_raises(RuntimeError) do
       probe.send(:verify_credential_offer_realm!, [
-        "https://example.com/proxy?url=https://keycloak-pos.eudi-adorsys.com/realms/oid4vc-pos/protocol/oid4vc/credential-offer-uri"
+        "https://example.com/proxy?url=https://keycloak.eudi-adorsys.com/realms/oid4vc-pos/protocol/oid4vc/credential-offer-uri"
       ])
     end
 

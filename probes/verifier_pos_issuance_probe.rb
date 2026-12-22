@@ -2,7 +2,7 @@ require "uri"
 
 class Probes::Playwright::VerifierPosIssuanceProbe < Upright::Probes::Playwright::Base
   REGISTRY_URL = "https://registry.eudi-adorsys.com/".freeze
-  KEYCLOAK_HOST = "keycloak-pos.eudi-adorsys.com".freeze
+  KEYCLOAK_HOST = "keycloak.eudi-adorsys.com".freeze
   KEYCLOAK_REALM = "oid4vc-pos".freeze
 
   ALLOWED_OFFER_PATHS = [
@@ -22,7 +22,7 @@ class Probes::Playwright::VerifierPosIssuanceProbe < Upright::Probes::Playwright
   end
 
   def probe_target = REGISTRY_URL
-  def probe_service = "oid4vc_keycloak_pos"
+  def probe_service = "verifier_pos"
 
   private
     def verify_credential_offer_realm!(request_urls)

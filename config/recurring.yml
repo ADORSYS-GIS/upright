@@ -22,14 +22,6 @@ development:
     schedule: "2-59/5 * * * *"
     command: "Probes::Playwright::VerifierPosIssuanceProbe.check_and_record_later"
 
-  digital_payslip_issuance_probe:
-    schedule: "3-59/5 * * * *"
-    command: "Probes::Playwright::DigitalPayslipIssuanceProbe.check_and_record_later"
-
-  digital_payslip_presentation_probe:
-    schedule: "4-59/5 * * * *"
-    command: "Probes::Playwright::DigitalPayslipPresentationProbe.check_and_record_later"
-
   aggregate_rollups:
     class: "Upright::Rollups::DailyAggregationJob"
     schedule: every hour at minute 5
@@ -60,14 +52,6 @@ production:
   verifier_pos_issuance_probe:
     schedule: "2-59/5 * * * *"
     command: "Probes::Playwright::VerifierPosIssuanceProbe.check_and_record_later"
-
-  digital_payslip_issuance_probe:
-    schedule: "3-59/5 * * * *"
-    command: "Probes::Playwright::DigitalPayslipIssuanceProbe.check_and_record_later"
-
-  digital_payslip_presentation_probe:
-    schedule: "4-59/5 * * * *"
-    command: "Probes::Playwright::DigitalPayslipPresentationProbe.check_and_record_later"
 
   clear_solid_queue_finished_jobs:
     command: "SolidQueue::Job.clear_finished_in_batches(sleep_between_batches: 0.3)"
